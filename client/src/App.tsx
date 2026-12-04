@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BatteryCharging, Check, ChevronRight, CircleHelp, Crown, Gift, Home, Medal, Settings, Sparkles, Target, TrendingUp, Zap } from "lucide-react";
 
-type HamsterState = { coins: number; energy: number; maxEnergy: number; tapPower: number; passivePerHour: number; totalTaps: number; isVip?: boolean; vipExpiresAt?: string | null };
+type HamsterState = { coins: number; energy: number; maxEnergy: number; tapPower: number; passivePerHour: number; totalTaps: number; isVip?: boolean; vipExpiresAt?: string | null; vipMultiplier?: number };
 type Tab = "hamster" | "upgrade" | "tasks" | "ranking" | "profile";
 const headers = () => ({ "Content-Type": "application/json", "x-telegram-init-data": window.Telegram?.WebApp?.initData || "" });
 const fmt = (n: number) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(n);
@@ -135,7 +135,7 @@ export default function App() {
           <span className="hamster-emoji">🐹</span>
           <span className="tap-hint">НАЖИМАЙ НА ХОМЯКА!</span>
         </button>
-        <div className="tap-reward">+{fmt(hamster.tapPower)} <span>монет за нажатие</span></div>
+        <div className="tap-reward">+{fmt(hamster.tapPower * (hamster.vipMultiplier || 1))} <span>монет за нажатие</span></div>
       </section>
       <section className="energy-panel">
         <div className="energy-top"><span><BatteryCharging size={16}/> ЭНЕРГИЯ</span><b>{fmt(shownEnergy)} / {fmt(hamster.maxEnergy)}</b></div>
@@ -150,10 +150,10 @@ export default function App() {
       <button className="upgrade-banner" onClick={() => setTab("upgrade")}><span><Gift/> УЛУЧШЕНИЯ<small>Прокачивай силу и доход хомяка</small></span><ChevronRight/></button>
       <section className="vip-card">
         <div className="vip-crown">♛</div>
-        <div className="vip-copy"><b>{hamster.isVip ? "VIP АКТИВЕН" : "WHO IS RICH VIP"}</b><small>{hamster.isVip ? "Премиум-преимущества включены" : "Особый статус на 30 дней"}</small><strong>{hamster.isVip ? "ТВОЙ ПРЕМИУМ" : "300 ⭐ · 30 ДНЕЙ"}</strong></div>
+        <div className="vip-copy"><b>{hamster.isVip ? "VIP АКТИВЕН" : "WHO IS RICH VIP"}</b><small>{hamster.isVip ? "Доход за тап ×2 · VIP до {hamster.vipExpiresAt ? new Date(hamster.vipExpiresAt).toLocaleDateString("ru-RU") : "активен"}" : "VIP: двойные монеты за каждое нажатие"}</small><strong>{hamster.isVip ? "ТВОЙ ПРЕМИУМ" : "300 ⭐ · 30 ДНЕЙ"}</strong></div>
         <button disabled={vipBusy || Boolean(hamster.isVip)} onClick={() => void buyVip()}>{vipBusy ? "..." : hamster.isVip ? "АКТИВЕН" : "КУПИТЬ VIP"}</button>
       </section>
-    </> : <div className="loading-hamster">Загружаем твою хомяка…</div>}</>}
+    </> : <div className="loading-hamster">Загружаем твоего хомяка…</div>}</>}
 
     {tab === "upgrade" && <section className="subpage">
       <div className="page-kicker">СТАНЬ СИЛЬНЕЕ</div><h1>Прокачка хомяка</h1><p className="page-desc">Вкладывай монеты в улучшения и зарабатывай быстрее.</p>

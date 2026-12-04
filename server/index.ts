@@ -4,7 +4,7 @@ import cors from "cors";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { initializeDatabase, upsertTelegramPlayer, getPlayerState, purchaseOrUpgrade } from "./db.js";
+import { initializeDatabase, upsertTelegramPlayer, getPlayerState, purchaseOrUpgrade, getPandaState, tapPanda, upgradePanda } from "./db.js";
 import { verifyTelegramInitData } from "./telegram-auth.js";
 import { startBot } from "../bot/index.js";
 
@@ -30,6 +30,40 @@ app.get("/api/game/state", async (req, res) => {
   } catch (e) {
     const message = e instanceof Error ? e.message : "Не удалось загрузить игру";
     return res.status(message.includes("не настроен") ? 503 : 401).json({ error: message });
+  }
+});
+
+app.get("/api/panda/state", async (req, res) => {
+  try {
+    const playerId = await authenticatedPlayer(req);
+    return res.json(await getPandaState(playerId));
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Не удалось загрузить панду";
+    return res.status(message.includes("не настроен") ? 503 : 401).json({ error: message });
+  }
+});
+
+app.post("/api/panda/tap", async (req, res) => {
+  const parsed = z.object({ taps: z.number().int().min(1).max(20) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Некорректное количество нажатий" });
+  try {
+    const playerId = await authenticatedPlayer(req);
+    return res.json(await tapPanda(playerId, parsed.data.taps));
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Не удалось начислить монеты";
+    return res.status(message.includes("не настроен") ? 503 : 401).json({ error: message });
+  }
+});
+
+app.post("/api/panda/upgrade", async (req, res) => {
+  const parsed = z.object({ kind: z.enum(["power", "energy", "passive"]) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Неизвестное улучшение" });
+  try {
+    const playerId = await authenticatedPlayer(req);
+    return res.json(await upgradePanda(playerId, parsed.data.kind));
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Не удалось улучшить панду";
+    return res.status(message.includes("Недостаточно") ? 400 : message.includes("не настроен") ? 503 : 401).json({ error: message });
   }
 });
 

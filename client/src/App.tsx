@@ -108,83 +108,34 @@ export default function App() {
   };
 
   const nav = [
-    { id: "hamster" as const, label: "Хомяк", icon: Home },
-    { id: "upgrade" as const, label: "Прокачка", icon: Zap },
-    { id: "tasks" as const, label: "Задания", icon: Target },
+    { id: "hamster" as const, label: "Главная", icon: Home },
+    { id: "upgrade" as const, label: "Бизнесы", icon: Settings },
+    { id: "tasks" as const, label: "Заработок", icon: Gift },
     { id: "ranking" as const, label: "Рейтинг", icon: Medal },
-    { id: "profile" as const, label: "Профиль", icon: Crown }
+    { id: "profile" as const, label: "Профиль", icon: CircleHelp }
   ];
   const shownCoins = (hamster?.coins || 0) + pending * (hamster?.tapPower || 1) * (hamster?.vipMultiplier || 1);
   const shownEnergy = Math.max(0, (hamster?.energy || 0) - pending);
 
-  return <main className="game-shell club-shell">
-    <header className="club-header">
-      <div className="club-brand"><span className="brand-emblem">W</span><div><b>WHO IS RICH</b><small>HAMSTER CLUB · СЕЗОН 01</small></div></div>
-      <div className="club-online"><i/> В СЕТИ</div>
-    </header>
-
+  const level = Math.floor((hamster?.totalTaps || 0) / 1000) + 1;
+  const xp = (hamster?.totalTaps || 0) % 12000;
+  const xpPercent = Math.min(100, xp / 12000 * 100);
+  return <main className="game-shell ref-shell">
+    <header className="ref-header"><div className="ref-brand"><span className="brand-emblem">W</span><div><b>WHO IS RICH</b><small>Кликер-экономика</small></div></div><div className="ref-online"><i/> Проект в сети</div></header>
     {notice && <div className="game-notice">{notice}<button onClick={() => setNotice("")}>×</button></div>}
-
     {tab === "hamster" && <>{hamster ? <>
-      <section className="club-welcome">
-        <div><span className="club-eyebrow">ТВОЯ ЛИЧНАЯ ИМПЕРИЯ</span><h1>Пора стать<br/><em>богаче.</em></h1></div>
-        <div className="club-rank"><Crown size={17}/><b>УРОВЕНЬ {Math.floor(hamster.totalTaps / 100) + 1}</b><small>НАЧИНАЮЩИЙ</small></div>
-      </section>
-
-      <section className="club-wallet">
-        <div className="wallet-label"><span>ТВОЙ БАЛАНС</span><span className="wallet-live"><i/> LIVE</span></div>
-        <strong><span>◈</span> {fmt(shownCoins)}</strong>
-        <div className="wallet-bottom"><span>ИГРОВЫЕ МОНЕТЫ</span><span>+{fmt(hamster.passivePerHour)} / ЧАС</span></div>
-      </section>
-
-      <section className="club-vip">
-        <div className="vip-emblem"><Crown size={25}/></div>
-        <div className="vip-details"><b>{hamster.isVip ? "VIP-КЛУБ АКТИВЕН" : "ВСТУПИ В VIP-КЛУБ"}</b><span>{hamster.isVip ? `Двойная награда · до ${hamster.vipExpiresAt ? new Date(hamster.vipExpiresAt).toLocaleDateString("ru-RU") : "активен"}` : "Удваивай награду за каждый тап"}</span><strong>{hamster.isVip ? "ТВОЙ СТАТУС: VIP" : "300 ⭐  /  30 ДНЕЙ"}</strong></div>
-        <button disabled={vipBusy || Boolean(hamster.isVip)} onClick={() => void buyVip()}>{vipBusy ? "..." : hamster.isVip ? "АКТИВЕН" : "ВСТУПИТЬ"}</button>
-      </section>
-
-      <section className="hamster-arena">
-        <div className="arena-top"><span>ТВОЙ СПУТНИК</span><span className="arena-tag">✦ GOLDEN CLUB</span></div>
-        <div className="arena-orbit orbit-one"/><div className="arena-orbit orbit-two"/>
-        <div className="arena-spark spark-a">✦</div><div className="arena-spark spark-b">✧</div>
-        <button className="hamster-tap" onClick={tap} aria-label="Нажми на хомяка и получи монеты">
-          <span className="hamster-halo"/>
-          <span className="hamster-mascot">🐹</span>
-          <span className="hamster-tap-label">НАЖМИ НА МЕНЯ</span>
-        </button>
-        <div className="arena-reward"><b>+{fmt(hamster.tapPower * (hamster.vipMultiplier || 1))}</b><span>монет за нажатие</span></div>
-      </section>
-
-      <section className="club-energy">
-        <div className="energy-heading"><span><Zap size={16}/> ЗАПАС ЭНЕРГИИ</span><b>{fmt(shownEnergy)} <i>/ {fmt(hamster.maxEnergy)}</i></b></div>
-        <div className="energy-track"><div className="energy-fill" style={{ width: `${shownEnergy / hamster.maxEnergy * 100}%` }}/></div>
-        <div className="energy-caption"><span>ВОССТАНОВЛЕНИЕ АВТОМАТИЧЕСКОЕ</span><span>1 / 3 СЕК</span></div>
-      </section>
-
-      <section className="club-stats">
-        <div><span>СИЛА ТАПА</span><b>×{fmt(hamster.tapPower * (hamster.vipMultiplier || 1))}</b></div>
-        <div><span>АВТОДОХОД</span><b>{fmt(hamster.passivePerHour)}<small>/ч</small></b></div>
-        <div><span>ВСЕГО ТАПОВ</span><b>{fmt(hamster.totalTaps + pending)}</b></div>
-      </section>
-      <button className="club-upgrade" onClick={() => setTab("upgrade")}><span className="upgrade-symbol"><Zap size={20}/></span><span><b>ПРОКАЧАТЬ ХОМЯКА</b><small>Усиливай тап, энергию и доход</small></span><ChevronRight/></button>
+      <section className="ref-player"><div className="ref-avatar">🐹</div><div className="ref-player-main"><b>TL LLOYD</b><span>Уровень {level}</span><div className="ref-xp"><i style={{width: xpPercent + "%"}}/></div></div><div className="ref-xp-label">{fmt(xp)} / 12 000 XP</div><ChevronRight className="ref-chevron"/></section>
+      <section className="ref-metrics"><div className="ref-metric"><Zap/><span>Энергия</span><b>{fmt(shownEnergy)} / {fmt(hamster.maxEnergy)}</b></div><div className="ref-metric"><TrendingUp/><span>Доход в час</span><b>+{fmt(hamster.passivePerHour)}</b></div><button className={hamster.isVip ? "ref-metric ref-premium active" : "ref-metric ref-premium"} onClick={() => !hamster.isVip && void buyVip()}><Sparkles/><span>Премиум</span><b>{hamster.isVip ? "Активен" : "300 ⭐"}</b></button></section>
+      <section className="ref-balance"><div className="ref-coin">W</div><strong>{fmt(shownCoins)}</strong><span>↑ &nbsp;+{fmt(hamster.passivePerHour)} / час &nbsp; ⓘ</span></section>
+      <section className="ref-hero"><div className="ref-city ref-city-left">W</div><div className="ref-city ref-city-right">✦</div><div className="ref-heli">✧</div><div className="ref-halo"/><button className="ref-hamster" onClick={tap} aria-label="Нажимай на хомяка и получай монеты"><span>🐹</span><b>☝ НАЖИМАЙ НА ХОМЯКА!</b></button></section>
+      <section className="ref-shortcuts"><button onClick={() => setTab("upgrade")}><span>♙</span><b>Бизнесы</b></button><button onClick={() => setTab("upgrade")}><span>⌃</span><b>Улучшения</b></button><button onClick={() => setTab("tasks")}><span>▣</span><b>Ежедневная<br/>награда</b><i/></button><button onClick={() => setTab("tasks")}><span>☑</span><b>Квесты</b></button><button className="ref-shortcut-premium" onClick={() => void buyVip()}><span>♛</span><b>Взять<br/>премиум</b></button></section>
+      <section className="ref-premium-banner"><div className="ref-crown">♛</div><div><b>ПРЕМИУМ-СТАТУС</b><span>Увеличь доход, энергию и награды<br/><strong>в 2–5 раз</strong></span></div><button onClick={() => void buyVip()} disabled={vipBusy || Boolean(hamster.isVip)}>{hamster.isVip ? "Активен" : vipBusy ? "..." : "Подключить"}</button></section>
     </> : <div className="loading-hamster">Загружаем твоего хомяка…</div>}</>}
-
-    {tab === "upgrade" && <section className="subpage club-subpage">
-      <div className="page-kicker">РАЗВИВАЙ СВОЮ ИМПЕРИЮ</div><h1>Прокачка хомяка</h1><p className="page-desc">Каждое улучшение приближает тебя к вершине рейтинга.</p>
-      {hamster && <div className="upgrade-balance">◈ {fmt(hamster.coins)} монет</div>}
-      {hamster && <div className="upgrade-list">
-        <article className="upgrade-card"><div className="upgrade-icon">👊</div><div className="upgrade-copy"><b>Сила лапы</b><p>Больше монет за каждое нажатие</p><small>Сейчас: {hamster.tapPower} монет за тап</small></div><button disabled={busy || hamster.coins < upgradeCost("power", hamster)} onClick={() => void upgrade("power")}>УЛУЧШИТЬ<br/><b>◈ {fmt(upgradeCost("power", hamster))}</b></button></article>
-        <article className="upgrade-card"><div className="upgrade-icon">⚡</div><div className="upgrade-copy"><b>Запас энергии</b><p>Увеличивает максимальную энергию</p><small>Сейчас: {fmt(hamster.maxEnergy)}</small></div><button disabled={busy || hamster.coins < upgradeCost("energy", hamster)} onClick={() => void upgrade("energy")}>УЛУЧШИТЬ<br/><b>◈ {fmt(upgradeCost("energy", hamster))}</b></button></article>
-        <article className="upgrade-card"><div className="upgrade-icon">🏮</div><div className="upgrade-copy"><b>Автодоход</b><p>Хомяк приносит монеты сам</p><small>Сейчас: {fmt(hamster.passivePerHour)} в час</small></div><button disabled={busy || hamster.coins < upgradeCost("passive", hamster)} onClick={() => void upgrade("passive")}>УЛУЧШИТЬ<br/><b>◈ {fmt(upgradeCost("passive", hamster))}</b></button></article>
-      </div>}
-    </section>}
-
-    {tab === "tasks" && <section className="subpage club-subpage"><div className="page-kicker">ПОЛУЧАЙ БОНУСЫ</div><h1>Задания</h1><p className="page-desc">Выполняй задания и собирай награды.</p><div className="task-card"><span>👆</span><div><b>Первый удар лапой</b><small>Сделай 100 нажатий по хомяку</small></div><em>{fmt(Math.min(hamster?.totalTaps || 0, 100))}/100</em></div><div className="task-card"><span>⚡</span><div><b>Энергия без остатка</b><small>Накопи 1 000 единиц энергии</small></div><em>{fmt(hamster?.maxEnergy || 1000)}/1 000</em></div><div className="task-card"><span>◈</span><div><b>Первые сбережения</b><small>Заработай 1 000 монет</small></div><em>{fmt(Math.min(hamster?.coins || 0, 1000))}/1 000</em></div><div className="coming-note">Новые задания и награды появятся в следующем обновлении.</div></section>}
-
-    {tab === "ranking" && <section className="subpage club-subpage"><div className="page-kicker">КТО БОГАЧЕ ВСЕХ?</div><h1>Рейтинг игроков</h1><div className="empty-ranking">🏆<b>Твой путь к вершине начинается здесь</b><p>Скоро здесь появится общий рейтинг игроков по количеству монет.</p></div></section>}
+    {tab === "upgrade" && <section className="subpage club-subpage"><div className="page-kicker">РАЗВИВАЙ СВОЮ ИМПЕРИЮ</div><h1>Улучшения и бизнесы</h1><p className="page-desc">Вкладывай монеты в рост своей империи.</p>{hamster && <div className="upgrade-balance">◈ {fmt(hamster.coins)} монет</div>}{hamster && <div className="upgrade-list"><article className="upgrade-card"><div className="upgrade-icon">👊</div><div className="upgrade-copy"><b>Сила лапы</b><p>Больше монет за нажатие</p><small>Сейчас: {hamster.tapPower}</small></div><button disabled={busy || hamster.coins < upgradeCost("power", hamster)} onClick={() => void upgrade("power")}>УЛУЧШИТЬ<br/><b>◈ {fmt(upgradeCost("power", hamster))}</b></button></article><article className="upgrade-card"><div className="upgrade-icon">⚡</div><div className="upgrade-copy"><b>Запас энергии</b><p>Больше энергии для игры</p><small>Сейчас: {fmt(hamster.maxEnergy)}</small></div><button disabled={busy || hamster.coins < upgradeCost("energy", hamster)} onClick={() => void upgrade("energy")}>УЛУЧШИТЬ<br/><b>◈ {fmt(upgradeCost("energy", hamster))}</b></button></article><article className="upgrade-card"><div className="upgrade-icon">🏮</div><div className="upgrade-copy"><b>Автодоход</b><p>Монеты даже без нажатий</p><small>Сейчас: {fmt(hamster.passivePerHour)} в час</small></div><button disabled={busy || hamster.coins < upgradeCost("passive", hamster)} onClick={() => void upgrade("passive")}>УЛУЧШИТЬ<br/><b>◈ {fmt(upgradeCost("passive", hamster))}</b></button></article></div>}</section>}
+    {tab === "tasks" && <section className="subpage club-subpage"><div className="page-kicker">ПОЛУЧАЙ БОНУСЫ</div><h1>Заработок и задания</h1><div className="task-card"><span>🎁</span><div><b>Ежедневная награда</b><small>Скоро появится ежедневный бонус</small></div><em>СКОРО</em></div><div className="task-card"><span>☑</span><div><b>Первый удар лапой</b><small>Сделай 100 нажатий</small></div><em>{fmt(Math.min(hamster?.totalTaps || 0,100))}/100</em></div></section>}
+    {tab === "ranking" && <section className="subpage club-subpage"><div className="page-kicker">КТО БОГАЧЕ ВСЕХ?</div><h1>Рейтинг</h1><div className="empty-ranking">🏆<b>Твой путь к вершине начинается здесь</b><p>Скоро здесь появится общий рейтинг игроков.</p></div></section>}
     {tab === "profile" && <section className="subpage club-subpage"><div className="page-kicker">ТВОЯ ИГРА</div><h1>Профиль</h1><div className="profile-hamster">🐹</div><div className="profile-row"><span>Всего тапов</span><b>{fmt(hamster?.totalTaps || 0)}</b></div><div className="profile-row"><span>Монет накоплено</span><b>{fmt(hamster?.coins || 0)}</b></div><div className="profile-row"><span>Сила лапы</span><b>{hamster?.tapPower || 1}</b></div></section>}
-
     <nav className="club-nav">{nav.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? "selected" : ""} onClick={() => setTab(item.id)}><Icon size={20}/><span>{item.label}</span></button>; })}</nav>
-    <footer className="game-footer">WHO IS RICH · HAMSTER CLUB · ИГРОВЫЕ МОНЕТЫ НЕ ИМЕЮТ РЕАЛЬНОЙ ДЕНЕЖНОЙ ЦЕННОСТИ</footer>
+    <footer className="game-footer">WHO IS RICH · ИГРОВЫЕ МОНЕТЫ НЕ ИМЕЮТ РЕАЛЬНОЙ ДЕНЕЖНОЙ ЦЕННОСТИ</footer>
   </main>;
 }

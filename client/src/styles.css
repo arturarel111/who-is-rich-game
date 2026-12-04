@@ -151,3 +151,18 @@ linear-gradient(0deg,#070707 0%,transparent 30%,transparent 100%)}
 .ref-premium-banner{padding:8px 7px;gap:5px}.ref-crown{width:36px;font-size:30px}
 .ref-premium-banner b{font-size:9px}.ref-premium-banner span{font-size:7px}.ref-premium-banner button{padding:9px 8px;font-size:8px}
 }
+
+/* Final reference correction: use the actual luxury hamster artwork */
+.ref-avatar{overflow:hidden;background:#1a1209}
+.ref-avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;border-radius:50%;transform:scale(1.7)}
+.ref-hero{height:330px;margin:0 -16px 5px;position:relative;overflow:hidden;background:#080706;display:block}
+.ref-hero:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#05050515 0%,#05050500 42%,#05050535 78%,#050505b8 100%)}
+.ref-hamster{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;display:block;overflow:hidden}
+.ref-hamster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block}
+.ref-hamster b{position:absolute;z-index:2;bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:9px 16px;border:1px solid #e8c46d;border-radius:24px;background:#1b1208eF;color:#f5d580;font-size:10px;letter-spacing:1.2px;box-shadow:0 0 16px #f4c55a77}
+.ref-hamster:active{transform:none;filter:brightness(1.12)}
+.ref-hamster:active img{transform:scale(.985)}
+.ref-metric:nth-child(2) svg{stroke-width:1.8}
+.ref-shortcuts button span{font-family:Georgia,serif;font-weight:700}
+.ref-premium-banner{margin-top:0}
+@media(max-width:390px){.ref-hero{height:310px;margin-left:-12px;margin-right:-12px}.ref-hamster b{font-size:9px;bottom:12px;padding:8px 13px}}

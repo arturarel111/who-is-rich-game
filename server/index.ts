@@ -1,10 +1,11 @@
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
 import express from "express";
 import cors from "cors";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { initializeDatabase, upsertTelegramPlayer, getPlayerState, purchaseOrUpgrade, getPandaState, tapPanda, upgradePanda } from "./db.js";
+import { initializeDatabase, upsertTelegramPlayer, getPlayerState, purchaseOrUpgrade, getPandaState, tapPanda, upgradePanda, createPremiumOrder, getPremiumStatus } from "./db.js";
 import { verifyTelegramInitData } from "./telegram-auth.js";
 import { startBot } from "../bot/index.js";
 
@@ -20,6 +21,47 @@ async function authenticatedPlayer(req: express.Request) {
   if (!user) throw new Error("Открой игру через Telegram-бота, чтобы войти");
   return upsertTelegramPlayer(user);
 }
+
+
+app.post("/api/premium/invoice", async (req, res) => {
+  try {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    if (!token) return res.status(503).json({ error: "Оплата временно недоступна" });
+    const user = verifyTelegramInitData(req.header("x-telegram-init-data") || "", token);
+    if (!user) return res.status(401).json({ error: "Открой игру через Telegram" });
+    const playerId = await upsertTelegramPlayer(user);
+    const payload = randomUUID();
+    await createPremiumOrder(playerId, user.id, payload);
+    const response = await fetch(`https://api.telegram.org/bot${token}/createInvoiceLink`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "WHO IS RICH VIP",
+        description: "Премиум-статус на 30 дней: особый статус и игровые преимущества.",
+        payload,
+        provider_token: "",
+        currency: "XTR",
+        prices: [{ label: "VIP на 30 дней", amount: 300 }]
+      })
+    });
+    const result = await response.json() as { ok: boolean; result?: string; description?: string };
+    if (!result.ok || !result.result) throw new Error(result.description || "Не удалось создать счёт");
+    return res.json({ invoiceUrl: result.result, stars: 300, days: 30 });
+  } catch (e) {
+    console.error("Ошибка создания VIP-счёта:", e);
+    return res.status(500).json({ error: "Не удалось создать счёт. Попробуй позже." });
+  }
+});
+
+app.get("/api/premium/status", async (req, res) => {
+  try {
+    const playerId = await authenticatedPlayer(req);
+    return res.json(await getPremiumStatus(playerId));
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Не удалось проверить VIP";
+    return res.status(401).json({ error: message });
+  }
+});
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "who-is-rich-api", database: "postgres", mode: process.env.NODE_ENV || "development" }));
 

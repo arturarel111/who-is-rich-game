@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Building2, Crown, Gem, Landmark, Menu, Plu
 type Business = { id: string; name: string; description: string; level: number; owned: boolean; price: number; incomePerHour: number; upkeepPerHour: number };
 type State = { player: { name: string; level: number; cash: number; netWorth: number }; businesses: Business[]; lastUpdated: string };
 type Tab = "overview" | "business" | "market" | "ranking" | "profile";
+const telegramHeaders = () => ({ "x-telegram-init-data": window.Telegram?.WebApp?.initData || "" });
 const money = (n: number) => "$" + new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
 
 export default function App() {
@@ -15,18 +16,19 @@ export default function App() {
 
   async function refresh() {
     try {
-      const r = await fetch("/api/game/state");
-      if (!r.ok) throw new Error("API unavailable");
-      setGame(await r.json());
+      const r = await fetch("/api/game/state", { headers: telegramHeaders() });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "API unavailable");
+      setGame(data);
       setApiOnline(true);
-    } catch { setApiOnline(false); }
+    } catch (e) { setApiOnline(false); setNotice(e instanceof Error ? e.message : "Unable to connect"); }
   }
   useEffect(() => { void refresh(); }, []);
 
   async function act(kind: "buy" | "upgrade", id: string) {
     setBusy(id); setNotice("");
     try {
-      const r = await fetch(`/api/game/business/${kind}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businessId: id }) });
+      const r = await fetch(`/api/game/business/${kind}`, { method: "POST", headers: { "Content-Type": "application/json", ...telegramHeaders() }, body: JSON.stringify({ businessId: id }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Action failed");
       setGame(data); setNotice(kind === "buy" ? "Business acquired. Your empire is growing." : "Upgrade complete. Revenue capacity increased.");
@@ -38,7 +40,7 @@ export default function App() {
   const nav = [{ id: "overview" as const, label: "Overview", icon: Landmark }, { id: "business" as const, label: "Business", icon: Building2 }, { id: "market" as const, label: "Market", icon: Gem }, { id: "ranking" as const, label: "Ranking", icon: Trophy }, { id: "profile" as const, label: "Profile", icon: Crown }];
 
   return <main className="app-shell">
-    <header className="topbar"><a className="brand" onClick={() => setTab("overview")}><span className="brand-mark">W</span><span>WHO IS <b>RICH</b><small>BUILD YOUR EMPIRE</small></span></a><div className="top-actions"><span className="online-dot"/><span className="status">{apiOnline ? "DEMO SERVER" : "CONNECTING"}</span><button className="icon-btn" aria-label="Menu"><Menu size={19}/></button></div></header>
+    <header className="topbar"><a className="brand" onClick={() => setTab("overview")}><span className="brand-mark">W</span><span>WHO IS <b>RICH</b><small>BUILD YOUR EMPIRE</small></span></a><div className="top-actions"><span className="online-dot"/><span className="status">{apiOnline ? "LIVE · POSTGRES" : "CONNECTING"}</span><button className="icon-btn" aria-label="Menu"><Menu size={19}/></button></div></header>
     <section className="hero">
       <div className="hero-copy"><div className="eyebrow"><Sparkles size={13}/> THE EMPIRE STARTS HERE</div><h1>YOUR LEGACY.<br/><em>YOUR RULES.</em></h1><p>Build a business empire. Acquire rare assets. Rise above the rest.</p><div className="hero-tag"><ShieldCheck size={14}/> VIRTUAL ECONOMY · NO REAL-MONEY VALUE</div></div>
       <div className="hero-art"><div className="orbital o1"/><div className="orbital o2"/><div className="monogram">W<span>R</span></div><div className="hero-caption">EST. MMXXVI <i/> PRIVATE WEALTH CLUB</div></div>

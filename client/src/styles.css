@@ -50,3 +50,39 @@
 .club-subpage{padding:27px 2px}.club-subpage h1{font:32px 'Playfair Display';color:#f5ead6}
 .profile-hamster{text-align:center;font-size:90px;padding:20px}
 @media(max-width:390px){.club-welcome h1{font-size:31px}.club-rank{min-width:98px}.club-vip{gap:8px;padding:10px}.vip-details b{font-size:9px}.club-vip button{padding:9px 8px;font-size:7px}.hamster-arena{min-height:325px}.hamster-tap{width:215px;height:215px}}
+
+/* Reference-matched WHO IS RICH home screen */
+.ref-shell{max-width:680px;padding:0 16px 112px;min-height:100vh;background:#050505;color:#f8f2e7;overflow:hidden}
+.ref-header{height:67px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #342719;padding:0 3px}
+.ref-brand{display:flex;align-items:center;gap:12px}.ref-brand .brand-emblem{width:44px;height:44px;border:1px solid #c9a45b;color:#e5c779;display:grid;place-items:center;font:29px 'Playfair Display'}
+.ref-brand b{display:block;font-size:14px;letter-spacing:2.4px}.ref-brand small{display:block;margin-top:3px;color:#a99061;font-size:9px;letter-spacing:1.7px;text-transform:none}
+.ref-online{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #49371f;border-radius:22px;font-size:9px;color:#e1d6c3;white-space:nowrap}.ref-online i{width:7px;height:7px;border-radius:50%;background:#12d56b;box-shadow:0 0 10px #12d56b}
+.ref-player{height:74px;margin:10px 0 11px;padding:7px 10px;display:flex;align-items:center;gap:10px;border:1px solid #59452b;border-radius:22px;background:linear-gradient(110deg,#16120d,#080808)}
+.ref-avatar{width:57px;height:57px;flex-shrink:0;border:2px solid #d5ad5c;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#73512c,#17100a);font-size:34px;box-shadow:0 0 12px #d5ad5c44}
+.ref-player-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ref-player-main b{font-size:12px;letter-spacing:1px}.ref-player-main span{font-size:10px;color:#b8aa94}.ref-xp{height:8px;background:#30271b;border-radius:8px;overflow:hidden;margin-top:3px}.ref-xp i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#c18b3b,#f4d783)}
+.ref-xp-label{font-size:9px;color:#a99d8b;white-space:nowrap}.ref-chevron{color:#e5c779;flex-shrink:0}
+.ref-metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.ref-metric{height:72px;min-width:0;padding:9px 8px;border:1px solid #51402a;border-radius:17px;background:linear-gradient(145deg,#17130e,#0b0b0a);display:grid;grid-template-columns:22px 1fr;grid-template-rows:1fr 1fr;align-items:center;column-gap:5px;text-align:left;color:#f0e5d1}
+.ref-metric svg{grid-row:1/3;width:22px;height:22px;color:#e5bd66;stroke-width:1.8}.ref-metric span{font-size:9px;white-space:nowrap;color:#cfc4b1}.ref-metric b{font-size:11px;white-space:nowrap}
+.ref-metric.ref-premium{border-color:#d6ad58;box-shadow:0 0 12px #e6b94c55;color:#f2d17e;cursor:pointer}.ref-metric.ref-premium b{color:#f5d47d}.ref-metric.ref-premium.active{background:#30230e}
+.ref-balance{height:100px;display:flex;align-items:center;justify-content:center;gap:12px;position:relative;z-index:1;flex-wrap:wrap;padding-top:4px}
+.ref-coin{width:49px;height:49px;border:2px solid #e6bd64;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#e7c56e,#9b671c);color:#754914;font:27px 'Playfair Display';box-shadow:0 0 15px #e6b94c55}
+.ref-balance strong{font:clamp(34px,8vw,48px) 'Playfair Display';letter-spacing:-1px;color:#fff4df;white-space:nowrap}
+.ref-balance>span{width:100%;text-align:center;margin-top:-17px;font-size:12px;color:#c2b5a2}.ref-balance>span:first-letter{color:#17d66b}
+.ref-hero{height:365px;margin:0 -16px 5px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#513316 0%,#1d1710 45%,#090909 76%);display:flex;align-items:center;justify-content:center}
+.ref-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000,#0002 50%,#0000),repeating-linear-gradient(90deg,transparent 0 42px,#ffffff05 43px 44px);opacity:.7}
+.ref-city{position:absolute;top:43%;color:#e9bd57;text-shadow:0 0 16px #f4c66b}.ref-city-left{left:16px;font:58px 'Playfair Display';border:2px solid #a87c34;padding:4px 10px;box-shadow:0 0 20px #e5ae4d44}.ref-city-right{right:25px;font-size:45px}
+.ref-heli{position:absolute;right:13%;top:12%;color:#e8c77d;font-size:42px;transform:rotate(-25deg);text-shadow:0 0 15px #e9b65a}
+.ref-halo{position:absolute;width:300px;height:300px;top:44%;left:50%;transform:translate(-50%,-50%);border:3px solid #eac15e;border-radius:50%;box-shadow:0 0 13px #f2bf4d,0 0 38px #d99a2d55,inset 0 0 30px #d99a2d22}
+.ref-hamster{position:relative;z-index:2;width:300px;height:335px;margin-top:15px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+.ref-hamster span{font-size:clamp(155px,48vw,220px);line-height:1;filter:drop-shadow(0 10px 12px #000b);transition:transform .08s}.ref-hamster:active span{transform:scale(.92)}
+.ref-hamster b{position:absolute;bottom:2px;white-space:nowrap;padding:9px 14px;border:1px solid #d8ae5b;border-radius:20px;background:#171008;color:#f3d37e;font-size:10px;letter-spacing:1px;box-shadow:0 0 12px #c38d32}
+.ref-shortcuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:8px 0 13px}
+.ref-shortcuts button{height:91px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:6px 2px;border:1px solid #59442a;border-radius:17px;background:linear-gradient(145deg,#19140e,#0b0b0a);color:#eee0c7}
+.ref-shortcuts button span{font-size:27px;line-height:1;color:#e9bd64;text-shadow:0 0 9px #c08b36}.ref-shortcuts button b{font-size:8px;font-weight:500;line-height:1.25;text-align:center}.ref-shortcuts button i{position:absolute;right:6px;top:5px;width:7px;height:7px;background:#ed3427;border-radius:50%;box-shadow:0 0 7px #ed3427}
+.ref-shortcuts .ref-shortcut-premium{border-color:#e4ba60;box-shadow:0 0 12px #e3b95755}.ref-premium-banner{min-height:94px;margin:0 0 10px;padding:12px;border:1px solid #8e6934;border-radius:20px;background:linear-gradient(110deg,#4a3014,#1b130a 62%,#33220e);display:flex;align-items:center;gap:10px;box-shadow:inset 0 0 18px #d49b3b18}
+.ref-crown{width:55px;flex-shrink:0;text-align:center;color:#f1ce7b;font-size:43px;text-shadow:0 0 14px #f1bd4e}
+.ref-premium-banner>div:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.ref-premium-banner b{font-size:12px;letter-spacing:.7px}.ref-premium-banner span{font-size:9px;line-height:1.45;color:#d4c2a4}.ref-premium-banner span strong{color:#f0cb70}
+.ref-premium-banner button{border:0;border-radius:22px;padding:12px 14px;background:linear-gradient(180deg,#f7df92,#c38d35);color:#211708;font-weight:800;font-size:10px;white-space:nowrap}.ref-premium-banner button:disabled{opacity:.65}
+.club-nav{padding-top:10px}
+@media(max-width:390px){.ref-shell{padding-left:12px;padding-right:12px}.ref-header{height:62px}.ref-brand .brand-emblem{width:39px;height:39px}.ref-player{gap:7px;padding:6px}.ref-avatar{width:50px;height:50px}.ref-xp-label{font-size:7px}.ref-metrics{gap:5px}.ref-metric{padding:7px 5px;column-gap:3px}.ref-metric span{font-size:8px}.ref-metric b{font-size:9px}.ref-hero{margin-left:-12px;margin-right:-12px;height:345px}.ref-halo{width:275px;height:275px}.ref-shortcuts{gap:5px}.ref-shortcuts button{height:85px}.ref-shortcuts button b{font-size:7px}.ref-premium-banner{gap:6px;padding:9px}.ref-crown{width:42px;font-size:34px}.ref-premium-banner b{font-size:10px}.ref-premium-banner span{font-size:8px}.ref-premium-banner button{padding:10px;font-size:9px}}

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { activatePremiumOrder, checkPremiumOrder } from "../server/db.js";
 
 async function call(api: string, method: string, body: Record<string, unknown> = {}) {
   const response = await fetch(`${api}/${method}`, {
@@ -66,11 +67,51 @@ export async function startBot() {
       const updates = await call(api, "getUpdates", {
         offset,
         timeout: 25,
-        allowed_updates: ["message"]
+        allowed_updates: ["message", "pre_checkout_query"]
       }) as any[];
       for (const update of updates) {
         offset = update.update_id + 1;
+        if (update.pre_checkout_query) {
+          const q = update.pre_checkout_query;
+          try {
+            const valid = q.currency === "XTR" && Number(q.total_amount) === 300 &&
+              await checkPremiumOrder(q.invoice_payload, q.from.id, Number(q.total_amount), q.currency);
+            await call(api, "answerPreCheckoutQuery", {
+              pre_checkout_query_id: q.id,
+              ok: valid,
+              ...(!valid ? { error_message: "Счёт недействителен или уже использован. Создай новый счёт в приложении." } : {})
+            });
+          } catch (error) {
+            console.error("Ошибка проверки VIP-платежа:", error);
+            await call(api, "answerPreCheckoutQuery", {
+              pre_checkout_query_id: q.id,
+              ok: false,
+              error_message: "Не удалось проверить платёж. Попробуй ещё раз."
+            });
+          }
+          continue;
+        }
         const message = update.message;
+        const payment = message?.successful_payment;
+        if (payment && message?.from?.id) {
+          try {
+            if (payment.currency !== "XTR" || Number(payment.total_amount) !== 300) {
+              throw new Error("Сумма или валюта VIP-платежа не совпадает");
+            }
+            await activatePremiumOrder(payment.invoice_payload, message.from.id, payment.telegram_payment_charge_id);
+            await call(api, "sendMessage", {
+              chat_id: message.chat.id,
+              text: "👑 VIP АКТИВИРОВАН!\n\nТвой премиум-статус действует 30 дней. Спасибо за поддержку WHO IS RICH!"
+            });
+          } catch (error) {
+            console.error("Ошибка активации VIP:", error);
+            await call(api, "sendMessage", {
+              chat_id: message.chat.id,
+              text: "Платёж получен, но автоматическая активация VIP задерживается. Напиши в поддержку WHO IS RICH."
+            });
+          }
+          continue;
+        }
         if (!message?.chat?.id || typeof message.text !== "string") continue;
         if (message.text.startsWith("/start")) {
           await reply(

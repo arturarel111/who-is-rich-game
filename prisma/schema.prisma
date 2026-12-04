@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Player {
+  id          String   @id @default(cuid())
+  telegramId  String?  @unique
+  username    String?
+  displayName String
+  level       Int      @default(1)
+  createdAt   DateTime @default(now())
+  ledger      LedgerEntry[]
+  businesses  PlayerBusiness[]
+}
+
+model LedgerEntry {
+  id             String   @id @default(cuid())
+  playerId       String
+  player         Player   @relation(fields: [playerId], references: [id])
+  amount         BigInt
+  currency       String   @default("WRC")
+  type           String
+  reference      String?
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+  @@index([playerId, createdAt])
+}
+
+model BusinessDefinition {
+  id             String @id
+  name           String
+  description    String
+  basePrice      BigInt
+  baseIncomeHour BigInt
+  baseUpkeepHour BigInt
+  players        PlayerBusiness[]
+}
+
+model PlayerBusiness {
+  id           String @id @default(cuid())
+  playerId     String
+  player       Player @relation(fields: [playerId], references: [id])
+  businessId   String
+  business     BusinessDefinition @relation(fields: [businessId], references: [id])
+  level        Int    @default(1)
+  purchasedAt  DateTime @default(now())
+  @@unique([playerId, businessId])
+}

@@ -9,7 +9,7 @@ const upgradeCost = (kind: "power" | "energy" | "passive", p: HamsterState) => k
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("hamster");
-  const [hamster, setPanda] = useState<HamsterState | null>(null);
+  const [hamster, setHamster] = useState<HamsterState | null>(null);
   const [pending, setPending] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,10 +18,10 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const r = await fetch("/api/hamster/state", { headers: headers() });
+      const r = await fetch("/api/panda/state", { headers: headers() });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Не удалось загрузить игру");
-      setPanda(data);
+      setHamster(data);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Нет соединения с сервером");
     }
@@ -39,10 +39,10 @@ export default function App() {
     pendingRef.current -= batch;
     setPending(pendingRef.current);
     try {
-      const r = await fetch("/api/hamster/tap", { method: "POST", headers: headers(), body: JSON.stringify({ taps: batch }) });
+      const r = await fetch("/api/panda/tap", { method: "POST", headers: headers(), body: JSON.stringify({ taps: batch }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Не удалось начислить монеты");
-      setPanda(data);
+      setHamster(data);
     } catch (e) {
       pendingRef.current += batch;
       setPending(pendingRef.current);
@@ -55,7 +55,7 @@ export default function App() {
     if (!hamster) return;
     const available = hamster.energy - pendingRef.current;
     if (available <= 0) {
-      setNotice("Хомяк устала! Энергия восстановится автоматически.");
+      setNotice("Хомяк устал! Энергия восстановится автоматически.");
       return;
     }
     pendingRef.current += 1;
@@ -71,11 +71,11 @@ export default function App() {
     setBusy(true); setNotice("");
     try {
       await flushTaps();
-      const r = await fetch("/api/hamster/upgrade", { method: "POST", headers: headers(), body: JSON.stringify({ kind }) });
+      const r = await fetch("/api/panda/upgrade", { method: "POST", headers: headers(), body: JSON.stringify({ kind }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Не удалось купить улучшение");
-      setPanda(data);
-      setNotice("Улучшение куплено! Хомяк стала сильнее.");
+      setHamster(data);
+      setNotice("Улучшение куплено! Хомяк стал сильнее.");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Не удалось купить улучшение");
     } finally { setBusy(false); }
@@ -101,11 +101,11 @@ export default function App() {
 
     {tab === "hamster" && <>{hamster ? <>
       <section className="coin-balance"><div className="mini-label">ТВОИ МОНЕТЫ</div><strong>🪙 {fmt(shownCoins)}</strong><span>+{fmt(hamster.passivePerHour)} монет в час · пассивный доход</span></section>
-      <section className="hamster-stage">
+      <section className="panda-stage">
         <div className="stage-glow"/>
-        <div className="hamster-level"> <Crown size={13}/> УРОВЕНЬ {Math.floor(hamster.totalTaps / 100) + 1}</div>
-        <button className="hamster-button" onClick={tap} aria-label="Нажми на хомяка и получи монеты">
-          <span className="hamster-aura"/>
+        <div className="panda-level"> <Crown size={13}/> УРОВЕНЬ {Math.floor(hamster.totalTaps / 100) + 1}</div>
+        <button className="panda-button" onClick={tap} aria-label="Нажми на хомяка и получи монеты">
+          <span className="panda-aura"/>
           <span className="hamster-emoji">🐹</span>
           <span className="tap-hint">НАЖИМАЙ НА ХОМЯКА!</span>
         </button>

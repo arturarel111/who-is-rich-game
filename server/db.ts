@@ -33,6 +33,23 @@ export async function initializeDatabase() {
       reference TEXT, idempotency_key TEXT UNIQUE NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS ledger_player_created_idx ON ledger_entries(player_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS premium_orders (
+      payload TEXT PRIMARY KEY,
+      player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      telegram_id BIGINT NOT NULL,
+      amount INTEGER NOT NULL DEFAULT 300,
+      currency TEXT NOT NULL DEFAULT 'XTR',
+      status TEXT NOT NULL DEFAULT 'pending',
+      telegram_charge_id TEXT UNIQUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      paid_at TIMESTAMPTZ
+    );
+    CREATE TABLE IF NOT EXISTS premium_subscriptions (
+      player_id UUID PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS panda_progress (
       player_id UUID PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
       coins BIGINT NOT NULL DEFAULT 0,
@@ -207,4 +224,50 @@ export async function purchaseOrUpgrade(playerId: string, businessId: string, ac
     await client.query("ROLLBACK");
     throw e;
   } finally { client.release(); }
+}
+export async function createPremiumOrder(playerId: string, telegramId: number, payload: string) {
+  await pool.query(
+    "INSERT INTO premium_orders(payload,player_id,telegram_id,amount,currency,status) VALUES($1,$2,$3,300,'XTR','pending')",
+    [payload, playerId, String(telegramId)]
+  );
+}
+
+export async function checkPremiumOrder(payload: string, telegramId: number, amount: number, currency: string) {
+  const result = await pool.query(
+    "SELECT 1 FROM premium_orders WHERE payload=$1 AND telegram_id=$2 AND amount=$3 AND currency=$4 AND status='pending'",
+    [payload, String(telegramId), amount, currency]
+  );
+  return Boolean(result.rowCount);
+}
+
+export async function activatePremiumOrder(payload: string, telegramId: number, chargeId: string) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const order = await client.query(
+      "SELECT * FROM premium_orders WHERE payload=$1 AND telegram_id=$2 FOR UPDATE",
+      [payload, String(telegramId)]
+    );
+    if (!order.rowCount) throw new Error("Платёж не найден");
+    const o = order.rows[0];
+    if (o.status === "paid") { await client.query("COMMIT"); return; }
+    if (Number(o.amount) !== 300 || o.currency !== "XTR") throw new Error("Неверная сумма платежа");
+    await client.query(
+      "INSERT INTO premium_subscriptions(player_id,expires_at) VALUES($1,NOW()+INTERVAL '30 days') ON CONFLICT(player_id) DO UPDATE SET expires_at=GREATEST(premium_subscriptions.expires_at,NOW())+INTERVAL '30 days',updated_at=NOW()",
+      [o.player_id]
+    );
+    await client.query(
+      "UPDATE premium_orders SET status='paid',telegram_charge_id=$1,paid_at=NOW() WHERE payload=$2",
+      [chargeId, payload]
+    );
+    await client.query("COMMIT");
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally { client.release(); }
+}
+
+export async function getPremiumStatus(playerId: string) {
+  const result = await pool.query("SELECT expires_at FROM premium_subscriptions WHERE player_id=$1 AND expires_at>NOW()", [playerId]);
+  return { active: Boolean(result.rowCount), expiresAt: result.rows[0]?.expires_at ?? null };
 }

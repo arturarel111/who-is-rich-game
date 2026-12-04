@@ -114,7 +114,7 @@ export default function App() {
     { id: "ranking" as const, label: "Рейтинг", icon: Medal },
     { id: "profile" as const, label: "Профиль", icon: Crown }
   ];
-  const shownCoins = (hamster?.coins || 0) + pending * (hamster?.tapPower || 1);
+  const shownCoins = (hamster?.coins || 0) + pending * (hamster?.tapPower || 1) * (hamster?.vipMultiplier || 1);
   const shownEnergy = Math.max(0, (hamster?.energy || 0) - pending);
 
   return <main className="game-shell">
@@ -150,7 +150,7 @@ export default function App() {
       <button className="upgrade-banner" onClick={() => setTab("upgrade")}><span><Gift/> УЛУЧШЕНИЯ<small>Прокачивай силу и доход хомяка</small></span><ChevronRight/></button>
       <section className="vip-card">
         <div className="vip-crown">♛</div>
-        <div className="vip-copy"><b>{hamster.isVip ? "VIP АКТИВЕН" : "WHO IS RICH VIP"}</b><small>{hamster.isVip ? "Доход за тап ×2 · VIP до {hamster.vipExpiresAt ? new Date(hamster.vipExpiresAt).toLocaleDateString("ru-RU") : "активен"}" : "VIP: двойные монеты за каждое нажатие"}</small><strong>{hamster.isVip ? "ТВОЙ ПРЕМИУМ" : "300 ⭐ · 30 ДНЕЙ"}</strong></div>
+        <div className="vip-copy"><b>{hamster.isVip ? "VIP АКТИВЕН" : "WHO IS RICH VIP"}</b><small>{hamster.isVip ? `Доход за тап ×2 · до ${hamster.vipExpiresAt ? new Date(hamster.vipExpiresAt).toLocaleDateString("ru-RU") : "активен"}` : "VIP: двойные монеты за каждое нажатие"}</small><strong>{hamster.isVip ? "ТВОЙ ПРЕМИУМ" : "300 ⭐ · 30 ДНЕЙ"}</strong></div>
         <button disabled={vipBusy || Boolean(hamster.isVip)} onClick={() => void buyVip()}>{vipBusy ? "..." : hamster.isVip ? "АКТИВЕН" : "КУПИТЬ VIP"}</button>
       </section>
     </> : <div className="loading-hamster">Загружаем твоего хомяка…</div>}</>}

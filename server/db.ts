@@ -1,0 +1,122 @@
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+
+const { Pool } = pg;
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : undefined, max: 5 });
+
+const catalog = [
+  ["coffee","Maison Coffee","A premium city coffee house.",125000,8500,1200],
+  ["agency","Blackline Agency","A boutique creative agency.",350000,22000,4000],
+  ["hotel","Aurelia Hotel","A five-star destination hotel.",900000,62000,15000]
+] as const;
+
+export async function initializeDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS players (
+      id UUID PRIMARY KEY,
+      telegram_id BIGINT UNIQUE NOT NULL,
+      username TEXT,
+      display_name TEXT NOT NULL,
+      level INTEGER NOT NULL DEFAULT 1,
+      cash BIGINT NOT NULL DEFAULT 1000000,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS business_definitions (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL,
+      base_price BIGINT NOT NULL, base_income_hour BIGINT NOT NULL, base_upkeep_hour BIGINT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS player_businesses (
+      player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      business_id TEXT NOT NULL REFERENCES business_definitions(id),
+      level INTEGER NOT NULL DEFAULT 1,
+      purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(player_id, business_id)
+    );
+    CREATE TABLE IF NOT EXISTS ledger_entries (
+      id UUID PRIMARY KEY, player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      amount BIGINT NOT NULL, currency TEXT NOT NULL DEFAULT 'WRC', type TEXT NOT NULL,
+      reference TEXT, idempotency_key TEXT UNIQUE NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS ledger_player_created_idx ON ledger_entries(player_id, created_at DESC);
+  `);
+  for (const b of catalog) {
+    await pool.query(
+      "INSERT INTO business_definitions(id,name,description,base_price,base_income_hour,base_upkeep_hour) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING",
+      b
+    );
+  }
+}
+
+export async function upsertTelegramPlayer(user: { id: number; username?: string; first_name?: string; last_name?: string }) {
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "TYCOON";
+  const result = await pool.query(
+    `INSERT INTO players(id,telegram_id,username,display_name) VALUES($1,$2,$3,$4)
+     ON CONFLICT(telegram_id) DO UPDATE SET username=EXCLUDED.username, display_name=EXCLUDED.display_name
+     RETURNING id`,
+    [randomUUID(), String(user.id), user.username ?? null, name]
+  );
+  return result.rows[0].id as string;
+}
+
+export async function getPlayerState(playerId: string) {
+  const [playerResult, businessResult] = await Promise.all([
+    pool.query("SELECT display_name,level,cash FROM players WHERE id=$1", [playerId]),
+    pool.query(`SELECT d.id,d.name,d.description,d.base_price,d.base_income_hour,d.base_upkeep_hour,
+      COALESCE(pb.level,0) AS level
+      FROM business_definitions d LEFT JOIN player_businesses pb
+      ON pb.business_id=d.id AND pb.player_id=$1 ORDER BY d.base_price`, [playerId])
+  ]);
+  if (!playerResult.rowCount) throw new Error("Player not found");
+  const p = playerResult.rows[0];
+  const businesses = businessResult.rows.map((b: any) => {
+    const level = Number(b.level);
+    const multiplier = level > 0 ? Math.pow(1.65, level - 1) : 1;
+    const upkeepMultiplier = level > 0 ? Math.pow(1.25, level - 1) : 1;
+    return {
+      id: b.id, name: b.name, description: b.description, level, owned: level > 0,
+      price: Number(b.base_price), incomePerHour: Math.round(Number(b.base_income_hour) * multiplier),
+      upkeepPerHour: Math.round(Number(b.base_upkeep_hour) * upkeepMultiplier)
+    };
+  });
+  const cash = Number(p.cash);
+  const assets = businesses.filter((b: any) => b.owned).reduce((n: number,b: any) => n+b.price,0);
+  return { player: { name: p.display_name, level: p.level, cash, netWorth: cash + assets }, businesses, lastUpdated: new Date().toISOString() };
+}
+
+export async function purchaseOrUpgrade(playerId: string, businessId: string, action: "buy" | "upgrade") {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const [pRes,bRes,ownedRes] = await Promise.all([
+      client.query("SELECT cash FROM players WHERE id=$1 FOR UPDATE",[playerId]),
+      client.query("SELECT * FROM business_definitions WHERE id=$1",[businessId]),
+      client.query("SELECT level FROM player_businesses WHERE player_id=$1 AND business_id=$2 FOR UPDATE",[playerId,businessId])
+    ]);
+    if (!pRes.rowCount || !bRes.rowCount) throw new Error("Player or business not found");
+    const cash = Number(pRes.rows[0].cash), b = bRes.rows[0], owned = ownedRes.rows[0];
+    let cost: number;
+    if (action === "buy") {
+      if (owned) throw new Error("You already own this business");
+      cost = Number(b.base_price);
+    } else {
+      if (!owned) throw new Error("You do not own this business");
+      cost = Math.round(Number(b.base_price) * (0.55 + Number(owned.level) * 0.35));
+    }
+    if (cash < cost) throw new Error("Not enough game cash");
+    await client.query("UPDATE players SET cash=cash-$1 WHERE id=$2",[cost,playerId]);
+    if (action === "buy") {
+      await client.query("INSERT INTO player_businesses(player_id,business_id,level) VALUES($1,$2,1)",[playerId,businessId]);
+    } else {
+      await client.query("UPDATE player_businesses SET level=level+1 WHERE player_id=$1 AND business_id=$2",[playerId,businessId]);
+    }
+    await client.query(
+      "INSERT INTO ledger_entries(id,player_id,amount,type,reference,idempotency_key) VALUES($1,$2,$3,$4,$5,$6)",
+      [randomUUID(),playerId,-cost,action,businessId,randomUUID()]
+    );
+    await client.query("COMMIT");
+    return await getPlayerState(playerId);
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally { client.release(); }
+}

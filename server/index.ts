@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { initializeDatabase, upsertTelegramPlayer, getPlayerState, purchaseOrUpgrade } from "./db.js";
 import { verifyTelegramInitData } from "./telegram-auth.js";
+import { startBot } from "../bot/index.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
@@ -56,7 +57,10 @@ if (process.env.NODE_ENV === "production") {
 }
 
 initializeDatabase().then(() => {
-  app.listen(port, () => console.log(`WHO IS RICH API with PostgreSQL listening on :${port}`));
+  app.listen(port, () => {
+    console.log(`WHO IS RICH API with PostgreSQL listening on :${port}`);
+    void startBot().catch(error => console.error("Не удалось запустить Telegram-бота:", error));
+  });
 }).catch((error) => {
   console.error("Ошибка инициализации базы данных", error);
   process.exit(1);

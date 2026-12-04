@@ -1,63 +1,145 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Building2, Crown, Gem, Landmark, Menu, Plus, ShieldCheck, Sparkles, Trophy, Wallet, Zap } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BatteryCharging, Check, ChevronRight, CircleHelp, Crown, Gift, Home, Medal, Settings, Sparkles, Target, TrendingUp, Zap } from "lucide-react";
 
-type Business = { id: string; name: string; description: string; level: number; owned: boolean; price: number; incomePerHour: number; upkeepPerHour: number };
-type State = { player: { name: string; level: number; cash: number; netWorth: number }; businesses: Business[]; lastUpdated: string };
-type Tab = "overview" | "business" | "market" | "ranking" | "profile";
-const telegramHeaders = () => ({ "x-telegram-init-data": window.Telegram?.WebApp?.initData || "" });
-const money = (n: number) => "$" + new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(n);
+type PandaState = { coins: number; energy: number; maxEnergy: number; tapPower: number; passivePerHour: number; totalTaps: number };
+type Tab = "panda" | "upgrade" | "tasks" | "ranking" | "profile";
+const headers = () => ({ "Content-Type": "application/json", "x-telegram-init-data": window.Telegram?.WebApp?.initData || "" });
+const fmt = (n: number) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(n);
+const upgradeCost = (kind: "power" | "energy" | "passive", p: PandaState) => kind === "power" ? 100 * Math.pow(2, p.tapPower - 1) : kind === "energy" ? 250 * Math.pow(2, p.maxEnergy / 1000 - 1) : 500 * Math.pow(2, p.passivePerHour / 100 - 1);
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("overview");
-  const [game, setGame] = useState<State | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("panda");
+  const [panda, setPanda] = useState<PandaState | null>(null);
+  const [pending, setPending] = useState(0);
   const [notice, setNotice] = useState("");
-  const [apiOnline, setApiOnline] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const pendingRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     try {
-      const r = await fetch("/api/game/state", { headers: telegramHeaders() });
+      const r = await fetch("/api/panda/state", { headers: headers() });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.error || "Сервер недоступен");
-      setGame(data);
-      setApiOnline(true);
-    } catch (e) { setApiOnline(false); setNotice(e instanceof Error ? e.message : "Не удалось подключиться"); }
-  }
-  useEffect(() => { void refresh(); }, []);
+      if (!r.ok) throw new Error(data.error || "Не удалось загрузить игру");
+      setPanda(data);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Нет соединения с сервером");
+    }
+  }, []);
 
-  async function act(kind: "buy" | "upgrade", id: string) {
-    setBusy(id); setNotice("");
+  useEffect(() => {
+    void refresh();
+    const id = setInterval(() => { void refresh(); }, 5000);
+    return () => clearInterval(id);
+  }, [refresh]);
+
+  const flushTaps = useCallback(async () => {
+    if (!pendingRef.current) return;
+    const batch = Math.min(20, pendingRef.current);
+    pendingRef.current -= batch;
+    setPending(pendingRef.current);
     try {
-      const r = await fetch(`/api/game/business/${kind}`, { method: "POST", headers: { "Content-Type": "application/json", ...telegramHeaders() }, body: JSON.stringify({ businessId: id }) });
+      const r = await fetch("/api/panda/tap", { method: "POST", headers: headers(), body: JSON.stringify({ taps: batch }) });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.error || "Не удалось выполнить действие");
-      setGame(data); setNotice(kind === "buy" ? "Бизнес приобретён. Твоя империя растёт." : "Улучшение завершено. Доходность увеличена.");
-    } catch (e) { setNotice(e instanceof Error ? e.message : "Что-то пошло не так"); }
-    finally { setBusy(null); }
-  }
+      if (!r.ok) throw new Error(data.error || "Не удалось начислить монеты");
+      setPanda(data);
+    } catch (e) {
+      pendingRef.current += batch;
+      setPending(pendingRef.current);
+      setNotice(e instanceof Error ? e.message : "Нажатия не сохранились");
+    }
+    if (pendingRef.current > 0) timerRef.current = setTimeout(() => { void flushTaps(); }, 150);
+  }, []);
 
-  const hourly = useMemo(() => game?.businesses.filter(b => b.owned).reduce((n, b) => n + b.incomePerHour - b.upkeepPerHour, 0) ?? 0, [game]);
-  const nav = [{ id: "overview" as const, label: "Обзор", icon: Landmark }, { id: "business" as const, label: "Бизнес", icon: Building2 }, { id: "market" as const, label: "Рынок", icon: Gem }, { id: "ranking" as const, label: "Рейтинг", icon: Trophy }, { id: "profile" as const, label: "Профиль", icon: Crown }];
+  const tap = () => {
+    if (!panda) return;
+    const available = panda.energy - pendingRef.current;
+    if (available <= 0) {
+      setNotice("Панда устала! Энергия восстановится автоматически.");
+      return;
+    }
+    pendingRef.current += 1;
+    setPending(pendingRef.current);
+    setNotice("");
+    if (!timerRef.current) timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      void flushTaps();
+    }, 300);
+  };
 
-  return <main className="app-shell">
-    <header className="topbar"><a className="brand" onClick={() => setTab("overview")}><span className="brand-mark">W</span><span>WHO IS <b>RICH</b><small>ПОСТРОЙ СВОЮ ИМПЕРИЮ</small></span></a><div className="top-actions"><span className="online-dot"/><span className="status">{apiOnline ? "В СЕТИ · POSTGRES" : "ПОДКЛЮЧЕНИЕ"}</span><button className="icon-btn" aria-label="Меню"><Menu size={19}/></button></div></header>
-    <section className="hero">
-      <div className="hero-copy"><div className="eyebrow"><Sparkles size={13}/> ТВОЯ ИМПЕРИЯ НАЧИНАЕТСЯ ЗДЕСЬ</div><h1>ТВОЁ НАСЛЕДИЕ.<br/><em>ТВОИ ПРАВИЛА.</em></h1><p>Создавай бизнес-империю. Покупай редкие активы. Становись богаче остальных.</p><div className="hero-tag"><ShieldCheck size={14}/> ВИРТУАЛЬНАЯ ЭКОНОМИКА · БЕЗ РЕАЛЬНОЙ ДЕНЕЖНОЙ ЦЕННОСТИ</div></div>
-      <div className="hero-art"><div className="orbital o1"/><div className="orbital o2"/><div className="monogram">W<span>R</span></div><div className="hero-caption">ОСНОВАНО В 2026 · КЛУБ ЧАСТНОГО КАПИТАЛА</div></div>
-    </section>
-    {notice && <div className={notice.includes("завершено") || notice.includes("приобретён") ? "notice success" : "notice"}>{notice}<button onClick={() => setNotice("")}>×</button></div>}
-    {game ? <>
-      <section className="welcome-row"><div><div className="eyebrow">С ВОЗВРАЩЕНИЕМ</div><h2>{game.player.name}</h2><span className="muted">Уровень {game.player.level} · Начинающий предприниматель</span></div><div className="level-chip"><Crown size={15}/> УРОВЕНЬ {game.player.level}</div></section>
-      <section className="stats-grid">
-        <article className="stat-card primary"><div className="stat-head"><span>ДОСТУПНЫЕ СРЕДСТВА</span><Wallet size={17}/></div><strong>{money(game.player.cash)}</strong><small><span className="gold-dot"/> Свободный игровой капитал</small></article>
-        <article className="stat-card"><div className="stat-head"><span>СОСТОЯНИЕ</span><Landmark size={17}/></div><strong>{money(game.player.netWorth)}</strong><small>Общая стоимость активов</small></article>
-        <article className="stat-card"><div className="stat-head"><span>ЧИСТЫЙ ДОХОД В ЧАС</span><Zap size={17}/></div><strong className={hourly >= 0 ? "positive" : "negative"}>{hourly >= 0 ? "+" : ""}{money(hourly)}</strong><small>От принадлежащих тебе бизнесов</small></article>
+  const upgrade = async (kind: "power" | "energy" | "passive") => {
+    setBusy(true); setNotice("");
+    try {
+      await flushTaps();
+      const r = await fetch("/api/panda/upgrade", { method: "POST", headers: headers(), body: JSON.stringify({ kind }) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Не удалось купить улучшение");
+      setPanda(data);
+      setNotice("Улучшение куплено! Панда стала сильнее.");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Не удалось купить улучшение");
+    } finally { setBusy(false); }
+  };
+
+  const nav = [
+    { id: "panda" as const, label: "Панда", icon: Home },
+    { id: "upgrade" as const, label: "Прокачка", icon: Zap },
+    { id: "tasks" as const, label: "Задания", icon: Target },
+    { id: "ranking" as const, label: "Рейтинг", icon: Medal },
+    { id: "profile" as const, label: "Профиль", icon: Crown }
+  ];
+  const shownCoins = (panda?.coins || 0) + pending * (panda?.tapPower || 1);
+  const shownEnergy = Math.max(0, (panda?.energy || 0) - pending);
+
+  return <main className="game-shell">
+    <header className="game-header">
+      <div className="game-brand"><span className="brand-emblem">W</span><div><b>WHO IS RICH</b><small>ПАНДА КЛИКЕР</small></div></div>
+      <div className="online-state"><i/> ИГРА В СЕТИ</div>
+    </header>
+
+    {notice && <div className="game-notice">{notice}<button onClick={() => setNotice("")}>×</button></div>}
+
+    {tab === "panda" && <>{panda ? <>
+      <section className="coin-balance"><div className="mini-label">ТВОИ МОНЕТЫ</div><strong>🪙 {fmt(shownCoins)}</strong><span>+{fmt(panda.passivePerHour)} монет в час · пассивный доход</span></section>
+      <section className="panda-stage">
+        <div className="stage-glow"/>
+        <div className="panda-level"> <Crown size={13}/> УРОВЕНЬ {Math.floor(panda.totalTaps / 100) + 1}</div>
+        <button className="panda-button" onClick={tap} aria-label="Нажми на панду и получи монеты">
+          <span className="panda-aura"/>
+          <span className="panda-emoji">🐼</span>
+          <span className="tap-hint">НАЖИМАЙ НА ПАНДУ!</span>
+        </button>
+        <div className="tap-reward">+{fmt(panda.tapPower)} <span>монет за нажатие</span></div>
       </section>
-      <div className="section-heading"><div><div className="eyebrow">ТВОИ АКТИВЫ</div><h3>{tab === "business" ? "Твой бизнес" : tab === "market" ? "Торговая площадка" : tab === "ranking" ? "Общий рейтинг" : tab === "profile" ? "Твой профиль" : "Обзор империи"}</h3></div><span className="section-count">{game.businesses.filter(b => b.owned).length} ПРИОБРЕТЕНО</span></div>
-      {tab === "overview" || tab === "business" ? <section className="business-list">{game.businesses.map(b => <article className="business-card" key={b.id}><div className="business-icon"><Building2 size={22}/></div><div className="business-info"><div className="business-title">{b.name} {b.owned && <span className="owned-pill">ТВОЙ БИЗНЕС · УР. {b.level}</span>}</div><p>{b.description}</p><div className="business-metrics"><span><ArrowUpRight size={13}/> {money(b.incomePerHour)}/ч доход</span><span><ArrowDownLeft size={13}/> {money(b.upkeepPerHour)}/ч расходы</span></div></div><div className="business-action">{b.owned ? <><b>{money(b.price)}</b><button disabled={busy === b.id} onClick={() => void act("upgrade", b.id)}>{busy === b.id ? "..." : "УЛУЧШИТЬ"}</button></> : <><b>{money(b.price)}</b><button disabled={busy === b.id || game.player.cash < b.price} onClick={() => void act("buy", b.id)}>{busy === b.id ? "..." : "КУПИТЬ"}</button></>}</div></article>)}</section> : <section className="empty-panel"><div className="empty-icon">{tab === "market" ? <Gem/> : tab === "ranking" ? <Trophy/> : <Crown/>}</div><h3>{tab === "market" ? "Рынок скоро откроется" : tab === "ranking" ? "Рейтинг игроков готовится" : "Имя, которое запомнят"}</h3><p>{tab === "market" ? "Покупка и продажа активов между игроками появятся в следующем обновлении." : tab === "ranking" ? "Глобальный рейтинг появится, когда заработают аккаунты игроков." : "Здесь будут твой профиль, достижения и личные рекорды."}</p><span className="coming-soon">ПОЯВИТСЯ В СЛЕДУЮЩЕМ ОБНОВЛЕНИИ</span></section>}
-      <section className="tip-card"><div className="tip-icon"><Plus size={18}/></div><div><b>Думай как владелец.</b><p>Покупай бизнес, увеличивай его мощность и постепенно наращивай своё состояние.</p></div></section>
-    </> : <div className="loading"><div className="loader"/><p>Готовим твою империю…</p></div>}
-    <nav className="bottom-nav">{nav.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}><Icon size={19}/><span>{item.label}</span></button>; })}</nav>
-    <footer>WHO IS RICH <span>·</span> ВИРТУАЛЬНАЯ ЭКОНОМИЧЕСКАЯ СИМУЛЯЦИЯ <span>·</span> 2026</footer>
+      <section className="energy-panel">
+        <div className="energy-top"><span><BatteryCharging size={16}/> ЭНЕРГИЯ</span><b>{fmt(shownEnergy)} / {fmt(panda.maxEnergy)}</b></div>
+        <div className="energy-track"><div className="energy-fill" style={{ width: `${shownEnergy / panda.maxEnergy * 100}%` }}/></div>
+        <small>1 единица восстанавливается каждые 3 секунды</small>
+      </section>
+      <section className="quick-stats">
+        <div><Zap/><b>{fmt(panda.tapPower)}</b><small>За тап</small></div>
+        <div><TrendingUp/><b>{fmt(panda.passivePerHour)}</b><small>Монет в час</small></div>
+        <div><Sparkles/><b>{fmt(panda.totalTaps + pending)}</b><small>Всего тапов</small></div>
+      </section>
+      <button className="upgrade-banner" onClick={() => setTab("upgrade")}><span><Gift/> УСИЛЬ СВОЮ ПАНДУ<small>Покупай улучшения за заработанные монеты</small></span><ChevronRight/></button>
+    </> : <div className="loading-panda">Загружаем твою панду…</div>}</>}
+
+    {tab === "upgrade" && <section className="subpage">
+      <div className="page-kicker">СТАНЬ СИЛЬНЕЕ</div><h1>Прокачка панды</h1><p className="page-desc">Вкладывай монеты в улучшения и зарабатывай быстрее.</p>
+      {panda && <div className="upgrade-balance">🪙 {fmt(panda.coins)} монет</div>}
+      {panda && <div className="upgrade-list">
+        <article className="upgrade-card"><div className="upgrade-icon">👊</div><div className="upgrade-copy"><b>Сила лапы</b><p>Больше монет за каждое нажатие</p><small>Сейчас: {panda.tapPower} монет за тап</small></div><button disabled={busy || panda.coins < upgradeCost("power", panda)} onClick={() => void upgrade("power")}>Улучшить<br/><b>🪙 {fmt(upgradeCost("power", panda))}</b></button></article>
+        <article className="upgrade-card"><div className="upgrade-icon">⚡</div><div className="upgrade-copy"><b>Запас энергии</b><p>Увеличивает максимальную энергию</p><small>Сейчас: {fmt(panda.maxEnergy)}</small></div><button disabled={busy || panda.coins < upgradeCost("energy", panda)} onClick={() => void upgrade("energy")}>Улучшить<br/><b>🪙 {fmt(upgradeCost("energy", panda))}</b></button></article>
+        <article className="upgrade-card"><div className="upgrade-icon">🏮</div><div className="upgrade-copy"><b>Автодоход</b><p>Панда приносит монеты сама</p><small>Сейчас: {fmt(panda.passivePerHour)} в час</small></div><button disabled={busy || panda.coins < upgradeCost("passive", panda)} onClick={() => void upgrade("passive")}>Улучшить<br/><b>🪙 {fmt(upgradeCost("passive", panda))}</b></button></article>
+      </div>}
+    </section>}
+
+    {tab === "tasks" && <section className="subpage"><div className="page-kicker">ПОЛУЧАЙ БОНУСЫ</div><h1>Задания</h1><p className="page-desc">Выполняй задания и получай дополнительные монеты.</p><div className="task-card"><span>👆</span><div><b>Первый удар лапой</b><small>Сделай 100 нажатий по панде</small></div><em>{fmt(Math.min(panda?.totalTaps || 0, 100))}/100</em></div><div className="task-card"><span>⚡</span><div><b>Энергия без остатка</b><small>Накопи 1 000 единиц энергии</small></div><em>{fmt(panda?.maxEnergy || 1000)}/1 000</em></div><div className="task-card"><span>🪙</span><div><b>Первые сбережения</b><small>Заработай 1 000 монет</small></div><em>{fmt(Math.min(panda?.coins || 0, 1000))}/1 000</em></div><div className="coming-note">Награды за задания подключим следующим этапом.</div></section>}
+
+    {tab === "ranking" && <section className="subpage"><div className="page-kicker">КТО БОГАЧЕ ВСЕХ?</div><h1>Рейтинг игроков</h1><div className="empty-ranking">🏆<b>Твой путь к вершине начинается здесь</b><p>Скоро здесь появится общий рейтинг игроков по количеству монет.</p></div></section>}
+    {tab === "profile" && <section className="subpage"><div className="page-kicker">ТВОЯ ИГРА</div><h1>Профиль</h1><div className="profile-panda">🐼</div><div className="profile-row"><span>Всего тапов</span><b>{fmt(panda?.totalTaps || 0)}</b></div><div className="profile-row"><span>Монет накоплено</span><b>{fmt(panda?.coins || 0)}</b></div><div className="profile-row"><span>Сила лапы</span><b>{panda?.tapPower || 1}</b></div></section>}
+
+    <nav className="game-nav">{nav.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? "selected" : ""} onClick={() => setTab(item.id)}><Icon size={20}/><span>{item.label}</span></button>; })}</nav>
+    <footer className="game-footer">WHO IS RICH · ПАНДА КЛИКЕР · ИГРОВЫЕ МОНЕТЫ НЕ ИМЕЮТ РЕАЛЬНОЙ ДЕНЕЖНОЙ ЦЕННОСТИ</footer>
   </main>;
 }

@@ -5,9 +5,9 @@ const { Pool } = pg;
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : undefined, max: 5 });
 
 const catalog = [
-  ["coffee","Maison Coffee","A premium city coffee house.",125000,8500,1200],
-  ["agency","Blackline Agency","A boutique creative agency.",350000,22000,4000],
-  ["hotel","Aurelia Hotel","A five-star destination hotel.",900000,62000,15000]
+  ["coffee","Maison Coffee","Премиальная городская кофейня.",125000,8500,1200],
+  ["agency","Blackline Agency","Бутиковое креативное агентство.",350000,22000,4000],
+  ["hotel","Aurelia Hotel","Пятизвёздочный отель премиум-класса.",900000,62000,15000]
 ] as const;
 
 export async function initializeDatabase() {
@@ -41,14 +41,14 @@ export async function initializeDatabase() {
   `);
   for (const b of catalog) {
     await pool.query(
-      "INSERT INTO business_definitions(id,name,description,base_price,base_income_hour,base_upkeep_hour) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING",
+      "INSERT INTO business_definitions(id,name,description,base_price,base_income_hour,base_upkeep_hour) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET description=EXCLUDED.description",
       b
     );
   }
 }
 
 export async function upsertTelegramPlayer(user: { id: number; username?: string; first_name?: string; last_name?: string }) {
-  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "TYCOON";
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "МАГНАТ";
   const result = await pool.query(
     `INSERT INTO players(id,telegram_id,username,display_name) VALUES($1,$2,$3,$4)
      ON CONFLICT(telegram_id) DO UPDATE SET username=EXCLUDED.username, display_name=EXCLUDED.display_name
@@ -66,7 +66,7 @@ export async function getPlayerState(playerId: string) {
       FROM business_definitions d LEFT JOIN player_businesses pb
       ON pb.business_id=d.id AND pb.player_id=$1 ORDER BY d.base_price`, [playerId])
   ]);
-  if (!playerResult.rowCount) throw new Error("Player not found");
+  if (!playerResult.rowCount) throw new Error("Игрок не найден");
   const p = playerResult.rows[0];
   const businesses = businessResult.rows.map((b: any) => {
     const level = Number(b.level);
@@ -92,17 +92,17 @@ export async function purchaseOrUpgrade(playerId: string, businessId: string, ac
       client.query("SELECT * FROM business_definitions WHERE id=$1",[businessId]),
       client.query("SELECT level FROM player_businesses WHERE player_id=$1 AND business_id=$2 FOR UPDATE",[playerId,businessId])
     ]);
-    if (!pRes.rowCount || !bRes.rowCount) throw new Error("Player or business not found");
+    if (!pRes.rowCount || !bRes.rowCount) throw new Error("Игрок или бизнес не найден");
     const cash = Number(pRes.rows[0].cash), b = bRes.rows[0], owned = ownedRes.rows[0];
     let cost: number;
     if (action === "buy") {
-      if (owned) throw new Error("You already own this business");
+      if (owned) throw new Error("Этот бизнес уже принадлежит тебе");
       cost = Number(b.base_price);
     } else {
-      if (!owned) throw new Error("You do not own this business");
+      if (!owned) throw new Error("Сначала приобрети этот бизнес");
       cost = Math.round(Number(b.base_price) * (0.55 + Number(owned.level) * 0.35));
     }
-    if (cash < cost) throw new Error("Not enough game cash");
+    if (cash < cost) throw new Error("Недостаточно игровых средств");
     await client.query("UPDATE players SET cash=cash-$1 WHERE id=$2",[cost,playerId]);
     if (action === "buy") {
       await client.query("INSERT INTO player_businesses(player_id,business_id,level) VALUES($1,$2,1)",[playerId,businessId]);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BatteryCharging, Check, ChevronRight, CircleHelp, Crown, Gift, Home, Medal, Settings, Sparkles, Target, TrendingUp, Zap } from "lucide-react";
 
-type HamsterState = { coins: number; energy: number; maxEnergy: number; tapPower: number; passivePerHour: number; totalTaps: number };
+type HamsterState = { coins: number; energy: number; maxEnergy: number; tapPower: number; passivePerHour: number; totalTaps: number; isVip?: boolean; vipExpiresAt?: string | null };
 type Tab = "hamster" | "upgrade" | "tasks" | "ranking" | "profile";
 const headers = () => ({ "Content-Type": "application/json", "x-telegram-init-data": window.Telegram?.WebApp?.initData || "" });
 const fmt = (n: number) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(n);
@@ -13,6 +13,7 @@ export default function App() {
   const [pending, setPending] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [vipBusy, setVipBusy] = useState(false);
   const pendingRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -50,6 +51,31 @@ export default function App() {
     }
     if (pendingRef.current > 0) timerRef.current = setTimeout(() => { void flushTaps(); }, 150);
   }, []);
+
+  const buyVip = async () => {
+    setVipBusy(true); setNotice("");
+    try {
+      const r = await fetch("/api/premium/invoice", { method: "POST", headers: headers() });
+      const data = await r.json();
+      if (!r.ok || !data.invoiceUrl) throw new Error(data.error || "Не удалось создать счёт");
+      const webApp = (window.Telegram?.WebApp as any);
+      if (webApp?.openInvoice) {
+        webApp.openInvoice(data.invoiceUrl, async (status: string) => {
+          if (status === "paid") {
+            setNotice("Платёж принят! Проверяем активацию VIP…");
+            await refresh();
+            setTimeout(() => { void refresh(); }, 1800);
+          } else if (status === "failed") {
+            setNotice("Оплата не прошла. Попробуй ещё раз.");
+          }
+        });
+      } else {
+        window.open(data.invoiceUrl, "_blank");
+      }
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Ошибка оплаты");
+    } finally { setVipBusy(false); }
+  };
 
   const tap = () => {
     if (!hamster) return;
@@ -121,11 +147,16 @@ export default function App() {
         <div><TrendingUp/><b>{fmt(hamster.passivePerHour)}</b><small>Монет в час</small></div>
         <div><Sparkles/><b>{fmt(hamster.totalTaps + pending)}</b><small>Всего тапов</small></div>
       </section>
-      <button className="upgrade-banner" onClick={() => setTab("upgrade")}><span><Gift/> УСИЛЬ СВОЮ ХОМЯКА<small>Покупай улучшения за заработанные монеты</small></span><ChevronRight/></button>
+      <button className="upgrade-banner" onClick={() => setTab("upgrade")}><span><Gift/> УЛУЧШЕНИЯ<small>Прокачивай силу и доход хомяка</small></span><ChevronRight/></button>
+      <section className="vip-card">
+        <div className="vip-crown">♛</div>
+        <div className="vip-copy"><b>{hamster.isVip ? "VIP АКТИВЕН" : "WHO IS RICH VIP"}</b><small>{hamster.isVip ? "Премиум-преимущества включены" : "Особый статус на 30 дней"}</small><strong>{hamster.isVip ? "ТВОЙ ПРЕМИУМ" : "300 ⭐ · 30 ДНЕЙ"}</strong></div>
+        <button disabled={vipBusy || Boolean(hamster.isVip)} onClick={() => void buyVip()}>{vipBusy ? "..." : hamster.isVip ? "АКТИВЕН" : "КУПИТЬ VIP"}</button>
+      </section>
     </> : <div className="loading-hamster">Загружаем твою хомяка…</div>}</>}
 
     {tab === "upgrade" && <section className="subpage">
-      <div className="page-kicker">СТАНЬ СИЛЬНЕЕ</div><h1>Прокачка панды</h1><p className="page-desc">Вкладывай монеты в улучшения и зарабатывай быстрее.</p>
+      <div className="page-kicker">СТАНЬ СИЛЬНЕЕ</div><h1>Прокачка хомяка</h1><p className="page-desc">Вкладывай монеты в улучшения и зарабатывай быстрее.</p>
       {hamster && <div className="upgrade-balance">🪙 {fmt(hamster.coins)} монет</div>}
       {hamster && <div className="upgrade-list">
         <article className="upgrade-card"><div className="upgrade-icon">👊</div><div className="upgrade-copy"><b>Сила лапы</b><p>Больше монет за каждое нажатие</p><small>Сейчас: {hamster.tapPower} монет за тап</small></div><button disabled={busy || hamster.coins < upgradeCost("power", hamster)} onClick={() => void upgrade("power")}>Улучшить<br/><b>🪙 {fmt(upgradeCost("power", hamster))}</b></button></article>
@@ -134,7 +165,7 @@ export default function App() {
       </div>}
     </section>}
 
-    {tab === "tasks" && <section className="subpage"><div className="page-kicker">ПОЛУЧАЙ БОНУСЫ</div><h1>Задания</h1><p className="page-desc">Выполняй задания и получай дополнительные монеты.</p><div className="task-card"><span>👆</span><div><b>Первый удар лапой</b><small>Сделай 100 нажатий по панде</small></div><em>{fmt(Math.min(hamster?.totalTaps || 0, 100))}/100</em></div><div className="task-card"><span>⚡</span><div><b>Энергия без остатка</b><small>Накопи 1 000 единиц энергии</small></div><em>{fmt(hamster?.maxEnergy || 1000)}/1 000</em></div><div className="task-card"><span>🪙</span><div><b>Первые сбережения</b><small>Заработай 1 000 монет</small></div><em>{fmt(Math.min(hamster?.coins || 0, 1000))}/1 000</em></div><div className="coming-note">Награды за задания подключим следующим этапом.</div></section>}
+    {tab === "tasks" && <section className="subpage"><div className="page-kicker">ПОЛУЧАЙ БОНУСЫ</div><h1>Задания</h1><p className="page-desc">Выполняй задания и получай дополнительные монеты.</p><div className="task-card"><span>👆</span><div><b>Первый удар лапой</b><small>Сделай 100 нажатий по хомяку</small></div><em>{fmt(Math.min(hamster?.totalTaps || 0, 100))}/100</em></div><div className="task-card"><span>⚡</span><div><b>Энергия без остатка</b><small>Накопи 1 000 единиц энергии</small></div><em>{fmt(hamster?.maxEnergy || 1000)}/1 000</em></div><div className="task-card"><span>🪙</span><div><b>Первые сбережения</b><small>Заработай 1 000 монет</small></div><em>{fmt(Math.min(hamster?.coins || 0, 1000))}/1 000</em></div><div className="coming-note">Награды за задания подключим следующим этапом.</div></section>}
 
     {tab === "ranking" && <section className="subpage"><div className="page-kicker">КТО БОГАЧЕ ВСЕХ?</div><h1>Рейтинг игроков</h1><div className="empty-ranking">🏆<b>Твой путь к вершине начинается здесь</b><p>Скоро здесь появится общий рейтинг игроков по количеству монет.</p></div></section>}
     {tab === "profile" && <section className="subpage"><div className="page-kicker">ТВОЯ ИГРА</div><h1>Профиль</h1><div className="profile-hamster">🐹</div><div className="profile-row"><span>Всего тапов</span><b>{fmt(hamster?.totalTaps || 0)}</b></div><div className="profile-row"><span>Монет накоплено</span><b>{fmt(hamster?.coins || 0)}</b></div><div className="profile-row"><span>Сила лапы</span><b>{hamster?.tapPower || 1}</b></div></section>}

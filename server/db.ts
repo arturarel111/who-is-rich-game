@@ -113,8 +113,9 @@ export async function getPandaState(playerId: string) {
       [energy, earned, new Date(now), playerId]
     );
     const updated = await client.query("SELECT * FROM panda_progress WHERE player_id=$1", [playerId]);
+    const vip = await client.query("SELECT expires_at FROM premium_subscriptions WHERE player_id=$1 AND expires_at>NOW()", [playerId]);
     await client.query("COMMIT");
-    return pandaState(updated.rows[0]);
+    return { ...pandaState(updated.rows[0]), isVip: Boolean(vip.rowCount), vipExpiresAt: vip.rows[0]?.expires_at ?? null };
   } catch (e) {
     await client.query("ROLLBACK");
     throw e;

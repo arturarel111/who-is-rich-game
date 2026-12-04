@@ -115,7 +115,7 @@ export async function getPandaState(playerId: string) {
     const updated = await client.query("SELECT * FROM panda_progress WHERE player_id=$1", [playerId]);
     const vip = await client.query("SELECT expires_at FROM premium_subscriptions WHERE player_id=$1 AND expires_at>NOW()", [playerId]);
     await client.query("COMMIT");
-    return { ...pandaState(updated.rows[0]), isVip: Boolean(vip.rowCount), vipExpiresAt: vip.rows[0]?.expires_at ?? null };
+    return { ...pandaState(updated.rows[0]), isVip: Boolean(vip.rowCount), vipMultiplier: vip.rowCount ? 2 : 1, vipExpiresAt: vip.rows[0]?.expires_at ?? null };
   } catch (e) {
     await client.query("ROLLBACK");
     throw e;
@@ -133,7 +133,9 @@ export async function tapPanda(playerId: string, taps: number) {
     const elapsed = Math.max(0, now - new Date(p.last_energy_at).getTime());
     const energy = Math.min(Number(p.max_energy), Number(p.energy) + Math.floor(elapsed / 3000));
     const accepted = Math.min(Math.max(0, Math.floor(taps)), 20, energy);
-    const earned = accepted * Number(p.tap_power);
+    const vip = await client.query("SELECT 1 FROM premium_subscriptions WHERE player_id=$1 AND expires_at>NOW()", [playerId]);
+    const multiplier = vip.rowCount ? 2 : 1;
+    const earned = accepted * Number(p.tap_power) * multiplier;
     const remaining = energy - accepted;
     await client.query(
       "UPDATE panda_progress SET coins=coins+$1, energy=$2, total_taps=total_taps+$3, last_energy_at=$4 WHERE player_id=$5",

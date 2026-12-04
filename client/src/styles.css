@@ -86,3 +86,68 @@
 .ref-premium-banner button{border:0;border-radius:22px;padding:12px 14px;background:linear-gradient(180deg,#f7df92,#c38d35);color:#211708;font-weight:800;font-size:10px;white-space:nowrap}.ref-premium-banner button:disabled{opacity:.65}
 .club-nav{padding-top:10px}
 @media(max-width:390px){.ref-shell{padding-left:12px;padding-right:12px}.ref-header{height:62px}.ref-brand .brand-emblem{width:39px;height:39px}.ref-player{gap:7px;padding:6px}.ref-avatar{width:50px;height:50px}.ref-xp-label{font-size:7px}.ref-metrics{gap:5px}.ref-metric{padding:7px 5px;column-gap:3px}.ref-metric span{font-size:8px}.ref-metric b{font-size:9px}.ref-hero{margin-left:-12px;margin-right:-12px;height:345px}.ref-halo{width:275px;height:275px}.ref-shortcuts{gap:5px}.ref-shortcuts button{height:85px}.ref-shortcuts button b{font-size:7px}.ref-premium-banner{gap:6px;padding:9px}.ref-crown{width:42px;font-size:34px}.ref-premium-banner b{font-size:10px}.ref-premium-banner span{font-size:8px}.ref-premium-banner button{padding:10px;font-size:9px}}
+
+/* FINAL compact reference proportions for iPhone Telegram viewport */
+.ref-shell{width:100%;max-width:680px;min-height:100dvh;padding:0 16px 94px;margin:0 auto;background:#050505;overflow-x:hidden;overflow-y:visible}
+.ref-header{height:56px;min-height:56px;padding:0 3px}
+.ref-brand .brand-emblem{width:39px;height:39px;font-size:26px}
+.ref-brand b{font-size:13px;letter-spacing:2px}.ref-brand small{font-size:8px;letter-spacing:1.6px}
+.ref-online{padding:7px 10px;font-size:8px}
+.ref-player{height:62px;margin:7px 0 8px;padding:5px 8px;gap:8px;border-radius:20px}
+.ref-avatar{width:49px;height:49px;font-size:27px;position:relative;overflow:hidden}
+.ref-avatar i{position:absolute;top:17px;left:8px;font-size:9px;font-style:normal;color:#050505;letter-spacing:-2px;text-shadow:0 0 2px #fff}
+.ref-player-main{gap:1px}.ref-player-main b{font-size:11px}.ref-player-main span{font-size:9px}
+.ref-xp{height:6px;margin-top:2px}.ref-xp-label{font-size:8px}
+.ref-metrics{gap:7px;margin-bottom:5px}
+.ref-metric{height:57px;padding:6px 6px;grid-template-columns:19px 1fr;column-gap:4px;border-radius:15px}
+.ref-metric svg{width:19px;height:19px}.ref-metric span{font-size:8px}.ref-metric b{font-size:10px}
+.ref-balance{height:76px;gap:10px;padding-top:0}
+.ref-coin{width:43px;height:43px;font-size:23px}
+.ref-balance strong{font-size:clamp(31px,7.6vw,43px)}
+.ref-balance>span{font-size:10px;margin-top:-15px}
+.ref-hero{height:292px;margin:0 -16px 4px;background:radial-gradient(ellipse at 50% 65%,#302113 0%,#14100c 48%,#070707 80%)}
+.ref-hero:before{opacity:1;background:
+linear-gradient(90deg,transparent 0 7%,#0b0907 7% 8%,transparent 8% 92%,#090807 92%),
+repeating-linear-gradient(90deg,transparent 0 38px,#ffffff08 39px 40px),
+linear-gradient(0deg,#070707 0%,transparent 30%,transparent 100%)}
+.ref-city-left{top:48%;left:14px;font-size:48px;padding:3px 8px}
+.ref-city-right{top:53%;right:19px;font-size:35px}
+.ref-heli{right:13%;top:9%;font-size:32px}
+.ref-halo{width:270px;height:270px;top:50%;border-width:3px;box-shadow:0 0 15px #f2bf4d,0 0 34px #d99a2d66,inset 0 0 30px #d99a2d22}
+.ref-hamster{width:270px;height:282px;margin-top:4px}
+.ref-hamster>span{font-size:clamp(150px,43vw,195px)}
+.ref-hamster b{bottom:0;padding:7px 12px;font-size:9px;letter-spacing:1px}
+.rich-mascot{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:clamp(150px,43vw,195px);line-height:1;filter:drop-shadow(0 10px 12px #000b)}
+.rich-mascot>span:first-child{position:absolute;z-index:2;top:37%;left:50%;transform:translateX(-50%);font-size:.28em;letter-spacing:-.14em;color:#080808;text-shadow:0 0 2px #d6d6d6;white-space:nowrap}
+.rich-mascot .mascot-jacket{position:absolute;z-index:3;bottom:15%;left:50%;transform:translateX(-50%);font: bold .18em Georgia;color:#e4b54e;text-shadow:0 2px 3px #000;background:linear-gradient(#333,#080808);border:1px solid #9a6e2e;border-radius:50%;padding:.08em .2em}
+.ref-shortcuts{gap:6px;margin:5px 0 8px}
+.ref-shortcuts button{height:70px;border-radius:14px;gap:4px}
+.ref-shortcuts button span{font-size:22px}.ref-shortcuts button b{font-size:7px}
+.ref-premium-banner{min-height:76px;margin:0 0 5px;padding:9px 10px;border-radius:16px;gap:7px}
+.ref-crown{width:42px;font-size:34px}
+.ref-premium-banner>div:nth-child(2){gap:4px}
+.ref-premium-banner b{font-size:10px}.ref-premium-banner span{font-size:8px;line-height:1.35}
+.ref-premium-banner button{padding:10px 12px;font-size:9px}
+.club-nav{padding:7px 6px max(8px,env(safe-area-inset-bottom))}
+.club-nav button{gap:3px;font-size:8px}
+.club-nav button svg{width:20px;height:20px}
+.game-footer{margin:8px 0 0}
+@media(max-width:390px){
+.ref-shell{padding-left:12px;padding-right:12px}
+.ref-header{height:53px;min-height:53px}
+.ref-brand{gap:8px}.ref-brand .brand-emblem{width:37px;height:37px}
+.ref-online{font-size:7px;padding:6px 8px}
+.ref-player{height:59px;margin:6px 0 7px}
+.ref-avatar{width:46px;height:46px}
+.ref-metrics{gap:5px}.ref-metric{height:54px;padding:5px 4px;grid-template-columns:17px 1fr;column-gap:3px}
+.ref-metric svg{width:17px;height:17px}.ref-metric span{font-size:7px}.ref-metric b{font-size:9px}
+.ref-balance{height:72px}.ref-balance strong{font-size:34px}
+.ref-hero{height:278px;margin-left:-12px;margin-right:-12px}
+.ref-halo{width:254px;height:254px}
+.ref-hamster{width:255px;height:270px}
+.ref-hamster>span,.rich-mascot{font-size:clamp(145px,44vw,175px)}
+.ref-shortcuts{gap:4px}.ref-shortcuts button{height:67px;padding:4px 1px}
+.ref-shortcuts button span{font-size:20px}.ref-shortcuts button b{font-size:6.5px}
+.ref-premium-banner{padding:8px 7px;gap:5px}.ref-crown{width:36px;font-size:30px}
+.ref-premium-banner b{font-size:9px}.ref-premium-banner span{font-size:7px}.ref-premium-banner button{padding:9px 8px;font-size:8px}
+}
